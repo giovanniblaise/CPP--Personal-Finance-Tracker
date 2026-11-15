@@ -1,0 +1,31 @@
+#ifndef TRANSACTION_H
+#define TRANSACTION_H
+
+#include "Record.h"
+
+class Transaction : public Record {
+    private:
+        std::string date;
+        std::string type; // Income or Expense
+        std::string category; // Groceries, Transportation, Entertainment, etc.
+
+    public:
+        Transaction(
+            double amount,
+            const std::string& description,
+            const std::string& date,
+            const std::string& type,
+            const std::string& category
+        );
+
+        std::string getDate() const;
+        void setDate(const std::string& date);
+
+        std::string getType() const;
+        void setType(const std::string& type);
+
+        std::string getCategory() const;
+        void setCategory(const std::string& category);
+};
+
+#endif
