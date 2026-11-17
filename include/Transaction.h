@@ -19,13 +19,13 @@ class Transaction : public Record {
         );
 
         std::string getDate() const;
-        void setDate(const std::string& date);
+        void setDate(const std::string& new_date);
 
         std::string getType() const;
-        void setType(const std::string& type);
+        void setType(const std::string& new_type);
 
         std::string getCategory() const;
-        void setCategory(const std::string& category);
+        void setCategory(const std::string& new_category);
 };
 
 #endif

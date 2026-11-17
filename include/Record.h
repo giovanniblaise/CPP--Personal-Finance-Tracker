@@ -19,10 +19,10 @@ public:
     int getId() const;
 
     double getAmount() const;
-    void setAmount(double amount);
+    void setAmount(double new_amount);
     
     std::string getDescription() const;
-    void setDescription(const std::string& description);
+    void setDescription(const std::string& new_description);
 };
 
 #endif
