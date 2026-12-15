@@ -20,6 +20,7 @@ class MonthlyBudget : public Record {
         void setMonth(const std::string& new_month);
 
         double getSpent() const;
+        void setSpent(double new_expense);
         void updateSpent(double new_expense);
         
         double budgetLeft() const;

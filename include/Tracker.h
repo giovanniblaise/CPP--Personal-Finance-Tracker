@@ -1,0 +1,39 @@
+#ifndef TRACKER_H
+#define TRACKER_H
+
+#include <unordered_map>
+#include "Budget.h"
+#include "MonthlyBill.h"
+#include "Transaction.h"
+
+class Tracker {
+    private:
+        std::unordered_map<int, MonthlyBudget> budgets;
+        std::unordered_map<int, MonthlyBill> bills;
+        std::unordered_map<int, Transaction> transactions;
+    
+    public:
+        Tracker() = default;
+
+        bool addBudget(const MonthlyBudget& new_budget);
+        bool deleteBudget(int id);
+        bool editBudget(int id, const MonthlyBudget& new_budget);
+        void printBudgets() const;
+        const std::unordered_map<int, MonthlyBudget>& getBudgets() const;
+        
+        bool addMonthlyBill(const MonthlyBill& new_bill);
+        bool deleteMonthlyBill(int id);
+        bool editMonthlyBill(int id, const MonthlyBill& new_bill);
+        void printBills() const;
+        const std::unordered_map<int, MonthlyBill>& getBills() const;
+
+        bool addTransaction(const Transaction& new_transaction);
+        bool deleteTransaction (int id);
+        bool editTransaction(int id, const Transaction& new_transaction);
+        void printTransactions() const;
+        const std::unordered_map<int, Transaction>& getTransactions() const;
+        
+        
+};
+
+#endif

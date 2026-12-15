@@ -19,6 +19,10 @@ double MonthlyBudget::getSpent() const {
     return total_spent;
 }
 
+void MonthlyBudget::setSpent(double new_expense) {
+    total_spent = new_expense;
+}
+
 void MonthlyBudget::updateSpent(double new_expense) {
     total_spent += new_expense;
 }
