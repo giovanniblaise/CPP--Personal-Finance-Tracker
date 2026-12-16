@@ -5,6 +5,10 @@ bool Tracker::addBudget(const MonthlyBudget& new_budget) {
     int id = new_budget.getId();
     auto result = budgets.insert({id, new_budget});
 
+    if (result.second) {
+        synchronizeBudgets();
+    }
+
     return result.second;
 }
 
@@ -24,7 +28,9 @@ bool Tracker::editBudget(int id, const MonthlyBudget& new_budget) {
     result->second.setAmount(new_budget.getAmount());
     result->second.setDescription(new_budget.getDescription());
     result->second.setMonth(new_budget.getMonth());
-    result->second.setSpent(new_budget.getSpent());
+    result->second.setCategory(new_budget.getCategory());
+
+    synchronizeBudgets();
     
     return true;
 }
@@ -35,7 +41,8 @@ void Tracker::printBudgets() const {
         "Amount: " << b.second.getAmount() << ", " <<
         "Description: " << b.second.getDescription() << ", " <<
         "Month: " << b.second.getMonth() << ", " <<
-        "Spent: " << b.second.getSpent() << std::endl;  
+        "Spent: " << b.second.getSpent() << ", " <<
+        "Category: " << b.second.getCategory() << std::endl;  
     }
 }
 
@@ -91,11 +98,19 @@ bool Tracker::addTransaction(const Transaction& new_transaction) {
     int id = new_transaction.getId();
     auto result = transactions.insert({id, new_transaction});
 
+    if (result.second) {
+        synchronizeBudgets();
+    }
+
     return result.second;
 }
 
 bool Tracker::deleteTransaction(int id) {
     auto result = transactions.erase(id);
+
+    if (result > 0) {
+        synchronizeBudgets();
+    }
 
     return result > 0;
 }
@@ -112,6 +127,8 @@ bool Tracker::editTransaction(int id, const Transaction& new_transaction) {
     result->second.setCategory(new_transaction.getCategory());
     result->second.setDate(new_transaction.getDate());
     result->second.setType(new_transaction.getType());
+
+    synchronizeBudgets();
     
     return true;
 }
@@ -129,4 +146,61 @@ void Tracker::printTransactions() const {
 
 const std::unordered_map<int, Transaction>& Tracker::getTransactions() const {
     return transactions;
+}
+
+
+double Tracker::monthlyIncome(const std::string& month) const {
+    double total = 0;
+
+    for (const auto& t: transactions) {
+        if (t.second.getDate().substr(0,7) == month && t.second.getType() == "Income") {
+            total += t.second.getAmount();
+        }
+    }
+
+    return total;
+}
+
+double Tracker::monthlyExpenses(const std::string& month) const {
+    double total = 0;
+
+    for (const auto& t: transactions) {
+        if (t.second.getDate().substr(0,7) == month && t.second.getType() == "Expense") {
+            total += t.second.getAmount();
+        }
+    }
+
+    return total;
+}
+
+double Tracker::monthlyBalance(const std::string& month) const {
+    return monthlyIncome(month) - monthlyExpenses(month);
+}
+
+double Tracker::categorySpending(const std::string& category, const std::string& month) const {
+    double total = 0;
+
+    for (const auto& t: transactions) {
+        if (t.second.getCategory() == category &&
+            t.second.getDate().substr(0,7) == month && 
+        t.second.getType() == "Expense") {
+            total += t.second.getAmount();
+        }
+    }
+
+    return total;
+}
+
+void Tracker::synchronizeBudgets() {
+    for (auto& b: budgets) {
+        std::string month = b.second.getMonth();
+        std::string category = b.second.getCategory();
+
+        if (category == "All") {
+            b.second.setSpent(monthlyExpenses(month));
+        }
+        else {
+            b.second.setSpent(categorySpending(category, month));
+        }  
+    }
 }

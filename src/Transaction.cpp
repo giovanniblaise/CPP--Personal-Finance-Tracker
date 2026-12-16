@@ -6,7 +6,7 @@ Transaction::Transaction(
     const std::string& date,
     const std::string& type,
     const std::string& category
-): Record(amount, description), date(date), type(type == "Income" || type == "Expense" ? type : "NULL"), category(category) {}
+): Record(amount, description, category), date(date), type(type == "Income" || type == "Expense" ? type : "NULL") {}
 
 std::string Transaction::getDate() const {
     return date;
@@ -24,12 +24,4 @@ void Transaction::setType(const std::string& new_type) {
     if (new_type == "Income" || new_type == "Expense") {
         type = new_type;
     }
-}
-
-std::string Transaction::getCategory() const {
-    return category;
-}
-
-void Transaction::setCategory(const std::string& new_category) {
-    category = new_category;
 }
