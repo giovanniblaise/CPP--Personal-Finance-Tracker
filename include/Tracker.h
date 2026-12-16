@@ -11,6 +11,8 @@ class Tracker {
         std::unordered_map<int, MonthlyBudget> budgets;
         std::unordered_map<int, MonthlyBill> bills;
         std::unordered_map<int, Transaction> transactions;
+
+        void synchronizeBudgets(); 
     
     public:
         Tracker() = default;
@@ -32,8 +34,11 @@ class Tracker {
         bool editTransaction(int id, const Transaction& new_transaction);
         void printTransactions() const;
         const std::unordered_map<int, Transaction>& getTransactions() const;
-        
-        
+
+        double monthlyIncome(const std::string& month) const;
+        double monthlyExpenses(const std::string& month) const;
+        double monthlyBalance(const std::string& month) const;
+        double categorySpending(const std::string& category, const std::string& month) const;  
 };
 
 #endif

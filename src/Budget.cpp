@@ -4,8 +4,9 @@ MonthlyBudget::MonthlyBudget(
     double amount,
     const std::string& description,
     const std::string& month,
-    double total_spent
-): Record(amount, description), month(month), total_spent(total_spent) {}
+    double total_spent,
+    const std::string& category
+): Record(amount, description, category), month(month), total_spent(total_spent) {}
 
 std::string MonthlyBudget::getMonth() const {
     return month;
@@ -21,10 +22,6 @@ double MonthlyBudget::getSpent() const {
 
 void MonthlyBudget::setSpent(double new_expense) {
     total_spent = new_expense;
-}
-
-void MonthlyBudget::updateSpent(double new_expense) {
-    total_spent += new_expense;
 }
         
 double MonthlyBudget::budgetLeft() const {

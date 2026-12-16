@@ -7,7 +7,6 @@ class Transaction : public Record {
     private:
         std::string date;
         std::string type; // Income or Expense
-        std::string category; // Groceries, Transportation, Entertainment, etc.
 
     public:
         Transaction(
@@ -23,9 +22,6 @@ class Transaction : public Record {
 
         std::string getType() const;
         void setType(const std::string& new_type);
-
-        std::string getCategory() const;
-        void setCategory(const std::string& new_category);
 };
 
 #endif

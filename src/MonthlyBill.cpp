@@ -6,7 +6,7 @@ MonthlyBill::MonthlyBill(
             int dayDue,
             const std::string& category,
             bool paid
-        ) : Record(amount, description), dayDue(dayDue >= 1 && dayDue <= 31 ? dayDue : 1), category(category), paid(paid) {}
+        ) : Record(amount, description, category), dayDue(dayDue >= 1 && dayDue <= 31 ? dayDue : 1), paid(paid) {}
 
 int MonthlyBill::getDue() const {
     return dayDue;
@@ -16,14 +16,6 @@ void MonthlyBill::setDue(int new_day) {
     if (new_day >= 1 && new_day <= 31) {
         dayDue = new_day;
     }
-}
-
-std::string MonthlyBill::getCategory() const {
-    return category;
-}
-
-void MonthlyBill::setCategory(const std::string& new_category) {
-    category = new_category;
 }
 
 bool MonthlyBill::isPaid() const {

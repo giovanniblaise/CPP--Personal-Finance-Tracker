@@ -6,7 +6,6 @@
 class MonthlyBill : public Record {
     private:
         int dayDue;
-        std::string category;
         bool paid;
     
     public:
@@ -20,9 +19,6 @@ class MonthlyBill : public Record {
 
         int getDue() const;
         void setDue(int new_day);
-
-        std::string getCategory() const;
-        void setCategory(const std::string& new_category);
 
         bool isPaid() const;
         void setPaid (bool new_status);
