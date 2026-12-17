@@ -4,6 +4,12 @@ int Record::nextId = 1;
 
 Record::Record(double amount, const std::string& description, const std::string& category) : id(nextId++), amount(amount), description(description), category(category) {}
 
+Record::Record(int id, double amount, const std::string& description, const std::string& category) : id(id), amount(amount), description(description), category(category) {
+    if (id >= nextId) {
+        nextId = id + 1;
+    }
+}
+
 int Record::getId() const {
     return id;
 }

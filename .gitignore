@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 *.o
 *.obj
 *.exe
@@ -22,3 +23,43 @@ compile_commands.json
 *.swo
 *~
 external/glfw/
+=======
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dll
+*.dylib
+*.lib
+*.pdb
+build/
+debug/
+release/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Compiled executables and build files
+*.exe
+*.o
+test_db
+build/
+
+# Environment variables (if needed in the future)
+.env
+>>>>>>> dev_branch

@@ -8,6 +8,15 @@ MonthlyBudget::MonthlyBudget(
     const std::string& category
 ): Record(amount, description, category), month(month), total_spent(total_spent) {}
 
+MonthlyBudget::MonthlyBudget(
+    int id,
+    double amount,
+    const std::string& description,
+    const std::string& month,
+    double total_spent,
+    const std::string& category
+): Record(id, amount, description, category), month(month), total_spent(total_spent) {}
+
 std::string MonthlyBudget::getMonth() const {
     return month;
 }
