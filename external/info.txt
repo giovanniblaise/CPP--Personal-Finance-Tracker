@@ -1,1 +1,3 @@
 frontend libraries and dependencies need to be downloaded from somewhere
+
+GLFW: version
