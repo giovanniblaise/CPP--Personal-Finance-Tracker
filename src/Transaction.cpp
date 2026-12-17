@@ -8,6 +8,15 @@ Transaction::Transaction(
     const std::string& category
 ): Record(amount, description, category), date(date), type(type == "Income" || type == "Expense" ? type : "NULL") {}
 
+Transaction::Transaction(
+    int id,
+    double amount,
+    const std::string& description,
+    const std::string& date,
+    const std::string& type,
+    const std::string& category
+): Record(id, amount, description, category), date(date), type(type == "Income" || type == "Expense" ? type : "NULL") {}
+
 std::string Transaction::getDate() const {
     return date;
 }

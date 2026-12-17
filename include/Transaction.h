@@ -16,6 +16,14 @@ class Transaction : public Record {
             const std::string& type,
             const std::string& category
         );
+        Transaction(
+            int id,
+            double amount,
+            const std::string& description,
+            const std::string& date,
+            const std::string& type,
+            const std::string& category
+        );
 
         std::string getDate() const;
         void setDate(const std::string& new_date);
