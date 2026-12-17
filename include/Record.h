@@ -14,7 +14,17 @@ private:
     static int nextId;
 
 public:
-    Record(double amount, const std::string& description, const std::string& category);
+    Record(
+        double amount, 
+        const std::string& description, 
+        const std::string& category
+    );
+    Record(
+        int id, 
+        double amount, 
+        const std::string& description, 
+        const std::string& category
+    );
     virtual ~Record() = default;
 
     int getId() const;

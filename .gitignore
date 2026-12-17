@@ -21,3 +21,18 @@ compile_commands.json
 *.swp
 *.swo
 *~
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Compiled executables and build files
+*.exe
+*.o
+test_db
+build/
+
+# Environment variables (if needed in the future)
+.env

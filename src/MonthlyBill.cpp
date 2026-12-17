@@ -8,6 +8,15 @@ MonthlyBill::MonthlyBill(
             bool paid
         ) : Record(amount, description, category), dayDue(dayDue >= 1 && dayDue <= 31 ? dayDue : 1), paid(paid) {}
 
+MonthlyBill::MonthlyBill(
+            int id,
+            double amount,
+            const std::string& description,
+            int dayDue,
+            const std::string& category,
+            bool paid
+        ) : Record(id, amount, description, category), dayDue(dayDue >= 1 && dayDue <= 31 ? dayDue : 1), paid(paid) {}
+
 int MonthlyBill::getDue() const {
     return dayDue;
 }

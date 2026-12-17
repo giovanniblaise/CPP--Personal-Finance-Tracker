@@ -16,6 +16,14 @@ class MonthlyBudget : public Record {
             double total_spent,
             const std::string& category
         );
+        MonthlyBudget(
+            int id,
+            double amount,
+            const std::string& description,
+            const std::string& month,
+            double total_spent,
+            const std::string& category
+        );
 
         std::string getMonth() const;
         void setMonth(const std::string& new_month);
