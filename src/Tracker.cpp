@@ -1,27 +1,68 @@
 #include <iostream>
 #include "Tracker.h"
 
-bool Tracker::addBudget(const MonthlyBudget& new_budget) {
-    int id = new_budget.getId();
-    auto result = budgets.insert({id, new_budget});
+Tracker::Tracker(const std::string& file) : database(file) {
+    std::vector<Transaction> vecTransactions = database.loadTransactions();
+    std::vector<MonthlyBudget> vecBudgets = database.loadBudgets();
+    std::vector<MonthlyBill> vecBills = database.loadBills();
 
-    if (result.second) {
-        synchronizeBudgets();
+    for (const auto& t : vecTransactions) {
+        transactions.emplace(t.getId(), t);
     }
 
-    return result.second;
+    for (const auto& b : vecBudgets) {
+        budgets.emplace(b.getId(), b);
+    }
+
+    for (const auto& b : vecBills) {
+        bills.emplace(b.getId(), b);
+    }
+
+    synchronizeBudgets();
+}
+
+bool Tracker::addBudget(const MonthlyBudget& new_budget) {
+    int id = new_budget.getId();
+
+    if (budgets.find(id) != budgets.end()) {
+        return false;
+    }
+
+    if (!(database.insertBudget(new_budget))) {
+        return false;
+    }
+
+    budgets.emplace(id, new_budget);
+
+    synchronizeBudgets();
+
+    return true;
 }
 
 bool Tracker::deleteBudget(int id) {
-    auto result = budgets.erase(id);
+    auto result = budgets.find(id);
 
-    return result > 0;
+    if (result == budgets.end()) {
+        return false;
+    }
+
+    if (!(database.deleteBudget(id))) {
+        return false;
+    }
+
+    budgets.erase(result);
+
+    return true;
 }
 
 bool Tracker::editBudget(int id, const MonthlyBudget& new_budget) {
     auto result = budgets.find(id);
     
     if (result == budgets.end()) {
+        return false;
+    }
+
+    if (!(database.editBudget(id, new_budget))) {
         return false;
     }
 
@@ -52,21 +93,44 @@ const std::unordered_map<int, MonthlyBudget>& Tracker::getBudgets() const {
 
 bool Tracker::addMonthlyBill(const MonthlyBill& new_bill) {
     int id = new_bill.getId();
-    auto result = bills.insert({id, new_bill});
 
-    return result.second;
+    if (bills.find(id) != bills.end()) {
+        return false;
+    }
+
+    if (!(database.insertBill(new_bill))) {
+        return false;
+    }
+
+    bills.emplace(id, new_bill);
+
+    return true;
 }
 
 bool Tracker::deleteMonthlyBill(int id) {
-    auto result = bills.erase(id);
+    auto result = bills.find(id);
 
-    return result > 0;
+    if (result == bills.end()) {
+        return false;
+    }
+
+    if (!(database.deleteBill(id))) {
+        return false;
+    }
+
+    bills.erase(result);
+
+    return true;
 }
 
 bool Tracker::editMonthlyBill(int id, const MonthlyBill& new_bill) {
     auto result = bills.find(id);
     
     if (result == bills.end()) {
+        return false;
+    }
+
+    if (!(database.editBill(id, new_bill))) {
         return false;
     }
 
@@ -96,29 +160,48 @@ const std::unordered_map<int, MonthlyBill>& Tracker::getBills() const {
 
 bool Tracker::addTransaction(const Transaction& new_transaction) {
     int id = new_transaction.getId();
-    auto result = transactions.insert({id, new_transaction});
 
-    if (result.second) {
-        synchronizeBudgets();
+    if (transactions.find(id) != transactions.end()) {
+        return false;
     }
 
-    return result.second;
+    if (!(database.insertTransaction(new_transaction))) {
+        return false;
+    }
+
+    transactions.emplace(id, new_transaction);
+
+    synchronizeBudgets();
+
+    return true;
 }
 
 bool Tracker::deleteTransaction(int id) {
-    auto result = transactions.erase(id);
+    auto result = transactions.find(id);
 
-    if (result > 0) {
-        synchronizeBudgets();
+    if (result == transactions.end()) {
+        return false;
     }
 
-    return result > 0;
+    if (!(database.deleteTransaction(id))) {
+        return false;
+    }
+
+    transactions.erase(result);
+
+    synchronizeBudgets();
+
+    return true;
 }
 
 bool Tracker::editTransaction(int id, const Transaction& new_transaction) {
     auto result = transactions.find(id);
     
     if (result == transactions.end()) {
+        return false;
+    }
+
+    if (!(database.editTransaction(id, new_transaction))) {
         return false;
     }
 

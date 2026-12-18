@@ -3,6 +3,7 @@
 
 #include <sqlite3.h>
 #include <string>
+#include <vector>
 #include "Budget.h"
 #include "MonthlyBill.h"
 #include "Transaction.h"
@@ -30,6 +31,10 @@ class Database {
         bool insertTransaction(const Transaction& new_transaction);
         bool editTransaction(int id, const Transaction& new_transaction);
         bool deleteTransaction(int id);
+
+        std::vector<Transaction> loadTransactions();
+        std::vector<MonthlyBudget> loadBudgets();
+        std::vector<MonthlyBill> loadBills();
 };
 
 #endif
