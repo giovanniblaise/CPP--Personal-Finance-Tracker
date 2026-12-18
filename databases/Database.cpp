@@ -146,7 +146,7 @@ bool Database::editTransaction(int id, const Transaction& new_transaction) {
     result = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
 
-    return result == SQLITE_DONE && sqlite3_changes(db) > 0;
+    return result == SQLITE_DONE;
 }
 
 bool Database::deleteTransaction(int id) {
@@ -172,7 +172,7 @@ bool Database::deleteTransaction(int id) {
     result = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
 
-    return result == SQLITE_DONE && sqlite3_changes(db) > 0;
+    return result == SQLITE_DONE;
 }
 
 
@@ -240,7 +240,7 @@ bool Database::editBudget(int id, const MonthlyBudget& new_budget) {
     result = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
 
-    return result == SQLITE_DONE && sqlite3_changes(db) > 0;
+    return result == SQLITE_DONE;
 }
 
 bool Database::deleteBudget(int id) {
@@ -266,7 +266,7 @@ bool Database::deleteBudget(int id) {
     result = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
 
-    return result == SQLITE_DONE && sqlite3_changes(db) > 0;
+    return result == SQLITE_DONE;
 }
 
 
@@ -337,7 +337,7 @@ bool Database::editBill(int id, const MonthlyBill& new_bill) {
     result = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
 
-    return result == SQLITE_DONE && sqlite3_changes(db) > 0;
+    return result == SQLITE_DONE;
 }
 
 bool Database::deleteBill(int id) {
