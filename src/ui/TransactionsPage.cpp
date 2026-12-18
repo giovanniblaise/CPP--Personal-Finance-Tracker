@@ -2,6 +2,7 @@
 #include "Tracker.h"
 #include "AppState.h"
 #include "Transaction.h"
+#include "AppCategories.h"
 #include "imgui.h"
 
 #include <algorithm>
@@ -21,6 +22,7 @@ char addDate[11] = "2026-12-17";
 char addCategory[64] = "";
 double addAmount = 0.0;
 int addType = 1;
+int addCategoryPreset = kPresetCategoryCount - 1;
 
 char editDescription[128] = "";
 char editDate[11] = "";
@@ -28,7 +30,29 @@ char editCategory[64] = "";
 double editAmount = 0.0;
 int editType = 1;
 int editingId = -1;
+int editCategoryPreset = kPresetCategoryCount - 1;
 char statusText[128] = "";
+
+void SetCategoryPreset(int& preset, char* category, std::size_t size,
+                       const std::string& value) {
+    preset = kPresetCategoryCount - 1;
+    for (int i = 0; i < kPresetCategoryCount; ++i) {
+        if (value == kPresetCategories[i]) {
+            preset = i;
+            category[0] = '\0';
+            return;
+        }
+    }
+    std::snprintf(category, size, "%s", value.c_str());
+}
+
+const char* SelectedCategory(int preset, char* customCategory) {
+    if (preset >= 0 && preset < kPresetCategoryCount &&
+        preset != kPresetCategoryCount - 1) {
+        return kPresetCategories[preset];
+    }
+    return customCategory;
+}
 
 bool IsValidDate(const char* value) {
     if (std::strlen(value) != 10 ||
@@ -116,21 +140,51 @@ void ShowTransactionsPage() {
     ImGui::Separator();
     ImGui::Text("Add Transaction");
 
-    ImGui::SetNextItemWidth(150.0f);
-    ImGui::InputDouble("Amount##add", &addAmount, 1.0, 10.0, "%.2f");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(130.0f);
-    ImGui::Combo("Type##add", &addType, types, IM_ARRAYSIZE(types));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(230.0f);
-    ImGui::InputText("Description##add", addDescription, sizeof(addDescription));
+    if (ImGui::BeginTable("AddTransactionFields", 2,
+                          ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
 
-    ImGui::SetNextItemWidth(130.0f);
-    ImGui::InputText("Date##add", addDate, sizeof(addDate));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(180.0f);
-    ImGui::InputText("Category##add", addCategory, sizeof(addCategory));
-    ImGui::SameLine();
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Amount");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::InputDouble("##addAmount", &addAmount, 1.0, 10.0, "%.2f");
+        if (addAmount < 0.0) addAmount = 0.0;
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Type");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::Combo("##addType", &addType, types, IM_ARRAYSIZE(types));
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Description");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(260.0f);
+        ImGui::InputText("##addDescription", addDescription,
+                         sizeof(addDescription));
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Date");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::InputText("##addDate", addDate, sizeof(addDate));
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Category");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::Combo("##addCategory", &addCategoryPreset,
+                     kPresetCategories, kPresetCategoryCount);
+        if (addCategoryPreset == kPresetCategoryCount - 1) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::InputText("##addCustomCategory", addCategory,
+                             sizeof(addCategory));
+        }
+        ImGui::EndTable();
+    }
 
     if (ImGui::Button("Add Transaction")) {
         if (addAmount <= 0.0) {
@@ -139,7 +193,7 @@ void ShowTransactionsPage() {
             std::snprintf(statusText, sizeof(statusText), "Description is required.");
         } else if (!IsValidDate(addDate)) {
             std::snprintf(statusText, sizeof(statusText), "Enter a valid date in YYYY-MM-DD format.");
-        } else if (addCategory[0] == '\0') {
+        } else if (SelectedCategory(addCategoryPreset, addCategory)[0] == '\0') {
             std::snprintf(statusText, sizeof(statusText), "Category is required.");
         } else {
             Transaction transaction(
@@ -147,16 +201,25 @@ void ShowTransactionsPage() {
                 std::string(addDescription),
                 std::string(addDate),
                 types[addType],
-                std::string(addCategory)
+                SelectedCategory(addCategoryPreset, addCategory)
             );
 
             if (tracker.addTransaction(transaction)) {
                 Database* database = AppState::GetDatabase();
-                if (database) database->insertTransaction(transaction);
-                std::snprintf(statusText, sizeof(statusText), "Transaction added.");
-                addAmount = 0.0;
-                addDescription[0] = '\0';
-                addCategory[0] = '\0';
+                if (database && database->insertTransaction(transaction)) {
+                    std::snprintf(statusText, sizeof(statusText), "Transaction added.");
+                    addAmount = 0.0;
+                    addDescription[0] = '\0';
+                    addCategory[0] = '\0';
+                } else if (database) {
+                    tracker.deleteTransaction(transaction.getId());
+                    std::snprintf(statusText, sizeof(statusText), "Could not save transaction to database.");
+                } else {
+                    std::snprintf(statusText, sizeof(statusText), "Transaction added.");
+                    addAmount = 0.0;
+                    addDescription[0] = '\0';
+                    addCategory[0] = '\0';
+                }
             } else {
                 std::snprintf(statusText, sizeof(statusText), "Could not add transaction.");
             }
@@ -233,16 +296,22 @@ void ShowTransactionsPage() {
                               transaction.getDate().c_str());
                 std::snprintf(editCategory, sizeof(editCategory), "%s",
                               transaction.getCategory().c_str());
+                SetCategoryPreset(editCategoryPreset, editCategory,
+                                  sizeof(editCategory),
+                                  transaction.getCategory());
                 editType = transaction.getType() == "Income" ? 0 : 1;
                 ImGui::OpenPopup("Edit Transaction");
             }
 
             ImGui::TableSetColumnIndex(6);
             if (ImGui::SmallButton("Delete")) {
-                if (tracker.deleteTransaction(transaction.getId())) {
-                    Database* database = AppState::GetDatabase();
-                    if (database) database->deleteTransaction(transaction.getId());
-                    std::snprintf(statusText, sizeof(statusText), "Transaction deleted.");
+                Database* database = AppState::GetDatabase();
+                if (database && !database->deleteTransaction(transaction.getId())) {
+                    std::snprintf(statusText, sizeof(statusText),
+                                  "Could not delete transaction in database.");
+                } else if (tracker.deleteTransaction(transaction.getId())) {
+                    std::snprintf(statusText, sizeof(statusText),
+                                  "Transaction deleted.");
                 }
             }
             ImGui::PopID();
@@ -259,20 +328,58 @@ void ShowTransactionsPage() {
 
     if (ImGui::BeginPopupModal("Edit Transaction", nullptr,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::InputDouble("Amount##edit", &editAmount, 1.0, 10.0, "%.2f");
-        ImGui::Combo("Type##edit", &editType, types, IM_ARRAYSIZE(types));
-        ImGui::InputText("Description##edit", editDescription,
-                         sizeof(editDescription));
-        ImGui::InputText("Date##edit", editDate, sizeof(editDate));
-        ImGui::InputText("Category##edit", editCategory,
-                         sizeof(editCategory));
+        if (ImGui::BeginTable("EditTransactionFields", 2,
+                              ImGuiTableFlags_SizingFixedFit)) {
+            ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Amount");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::InputDouble("##editAmount", &editAmount, 1.0, 10.0, "%.2f");
+            if (editAmount < 0.0) editAmount = 0.0;
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Type");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::Combo("##editType", &editType, types, IM_ARRAYSIZE(types));
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Description");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(260.0f);
+            ImGui::InputText("##editDescription", editDescription,
+                             sizeof(editDescription));
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Date");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::InputText("##editDate", editDate, sizeof(editDate));
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Category");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::Combo("##editCategory", &editCategoryPreset,
+                         kPresetCategories, kPresetCategoryCount);
+            if (editCategoryPreset == kPresetCategoryCount - 1) {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(180.0f);
+                ImGui::InputText("##editCustomCategory", editCategory,
+                                 sizeof(editCategory));
+            }
+            ImGui::EndTable();
+        }
 
         if (ImGui::Button("Save")) {
             if (editAmount <= 0.0) {
                 std::snprintf(statusText, sizeof(statusText),
                               "Amount must be greater than zero.");
             } else if (editDescription[0] == '\0' ||
-                       editCategory[0] == '\0') {
+                       SelectedCategory(editCategoryPreset, editCategory)[0] == '\0') {
                 std::snprintf(statusText, sizeof(statusText),
                               "Description and category are required.");
             } else if (!IsValidDate(editDate)) {
@@ -285,11 +392,13 @@ void ShowTransactionsPage() {
                     std::string(editDescription),
                     std::string(editDate),
                     types[editType],
-                    std::string(editCategory)
+                    SelectedCategory(editCategoryPreset, editCategory)
                 );
-                if (tracker.editTransaction(editingId, updated)) {
-                    Database* database = AppState::GetDatabase();
-                    if (database) database->editTransaction(editingId, updated);
+                Database* database = AppState::GetDatabase();
+                if (database && !database->editTransaction(editingId, updated)) {
+                    std::snprintf(statusText, sizeof(statusText),
+                                  "Could not update transaction in database.");
+                } else if (tracker.editTransaction(editingId, updated)) {
                     std::snprintf(statusText, sizeof(statusText),
                                   "Transaction updated.");
                 }

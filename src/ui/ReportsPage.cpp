@@ -100,10 +100,16 @@ void ShowReportsPage() {
 
         if (ImPlot::BeginPlot("Category Spending", ImVec2(-1, 260))) {
             ImPlot::SetupAxes("Category", "Amount ($)");
-            ImPlot::SetupAxisTicks(ImAxis_X1, 0.0,
-                                   static_cast<double>(categoryNames.size() - 1),
-                                   static_cast<int>(categoryNames.size()),
-                                   categoryLabels.data());
+            if (categoryNames.size() == 1) {
+                const char* oneCategoryLabels[] = {categoryLabels[0], ""};
+                ImPlot::SetupAxisTicks(ImAxis_X1, 0.0, 1.0, 2,
+                                       oneCategoryLabels);
+            } else {
+                ImPlot::SetupAxisTicks(ImAxis_X1, 0.0,
+                                       static_cast<double>(categoryNames.size() - 1),
+                                       static_cast<int>(categoryNames.size()),
+                                       categoryLabels.data());
+            }
             ImPlot::PlotBars("Spent", values.data(),
                              static_cast<int>(values.size()), 0.6);
             ImPlot::EndPlot();

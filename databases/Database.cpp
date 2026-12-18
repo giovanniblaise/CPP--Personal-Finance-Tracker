@@ -366,7 +366,7 @@ bool Database::deleteBill(int id) {
     return result == SQLITE_DONE && sqlite3_changes(db) > 0;
 }
 
-std::vector<MonthlyBudget> Database::getBudgets() {
+std::vector<MonthlyBudget> Database::getBudgets() const {
     std::vector<MonthlyBudget> budgets;
     const char* sql_statement =
         "SELECT id, amount, description, category, month FROM budgets;";
@@ -377,13 +377,19 @@ std::vector<MonthlyBudget> Database::getBudgets() {
     }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* description =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+        const char* category =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+        const char* month =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
         budgets.emplace_back(
             sqlite3_column_int(stmt, 0),
             sqlite3_column_double(stmt, 1),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
-            std::string(reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4))),
+            description ? description : "",
+            month ? month : "",
             0.0,
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3))
+            category ? category : ""
         );
     }
 
@@ -391,7 +397,7 @@ std::vector<MonthlyBudget> Database::getBudgets() {
     return budgets;
 }
 
-std::vector<MonthlyBill> Database::getBills() {
+std::vector<MonthlyBill> Database::getBills() const {
     std::vector<MonthlyBill> bills;
     const char* sql_statement =
         "SELECT id, amount, description, category, day_due, paid FROM bills;";
@@ -402,12 +408,16 @@ std::vector<MonthlyBill> Database::getBills() {
     }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* description =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+        const char* category =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
         bills.emplace_back(
             sqlite3_column_int(stmt, 0),
             sqlite3_column_double(stmt, 1),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
+            description ? description : "",
             sqlite3_column_int(stmt, 4),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3)),
+            category ? category : "",
             sqlite3_column_int(stmt, 5) != 0
         );
     }
@@ -416,7 +426,7 @@ std::vector<MonthlyBill> Database::getBills() {
     return bills;
 }
 
-std::vector<Transaction> Database::getTransactions() {
+std::vector<Transaction> Database::getTransactions() const {
     std::vector<Transaction> transactions;
     const char* sql_statement =
         "SELECT id, amount, description, category, date, type FROM transactions;";
@@ -427,13 +437,21 @@ std::vector<Transaction> Database::getTransactions() {
     }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* description =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+        const char* category =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+        const char* date =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
+        const char* type =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
         transactions.emplace_back(
             sqlite3_column_int(stmt, 0),
             sqlite3_column_double(stmt, 1),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4)),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5)),
-            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3))
+            description ? description : "",
+            date ? date : "",
+            type ? type : "",
+            category ? category : ""
         );
     }
 

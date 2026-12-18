@@ -1,6 +1,7 @@
 #include "BillsPage.h"
 #include "AppState.h"
 #include "MonthlyBill.h"
+#include "AppCategories.h"
 #include "imgui.h"
 
 #include <algorithm>
@@ -15,6 +16,7 @@ int dayDue = 1;
 bool paid = false;
 char description[128] = "";
 char category[64] = "";
+int categoryPreset = kPresetCategoryCount - 1;
 char statusText[128] = "";
 
 double editAmount = 0.0;
@@ -23,6 +25,15 @@ bool editPaid = false;
 char editDescription[128] = "";
 char editCategory[64] = "";
 int editingId = -1;
+int editCategoryPreset = kPresetCategoryCount - 1;
+
+const char* BillCategory(int preset, char* custom) {
+    if (preset >= 0 && preset < kPresetCategoryCount &&
+        preset != kPresetCategoryCount - 1) {
+        return kPresetCategories[preset];
+    }
+    return custom;
+}
 }
 
 void ShowBillsPage() {
@@ -35,12 +46,20 @@ void ShowBillsPage() {
 
     ImGui::SetNextItemWidth(150.0f);
     ImGui::InputDouble("Amount##bill", &amount, 10.0, 100.0, "%.2f");
+    if (amount < 0.0) amount = 0.0;
     ImGui::SameLine();
     ImGui::SetNextItemWidth(100.0f);
     ImGui::InputInt("Day Due##bill", &dayDue);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(160.0f);
-    ImGui::InputText("Category##bill", category, sizeof(category));
+    ImGui::Combo("Category##bill", &categoryPreset,
+                 kPresetCategories, kPresetCategoryCount);
+    if (categoryPreset == kPresetCategoryCount - 1) {
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::InputText("Custom Category##bill", category,
+                         sizeof(category));
+    }
     ImGui::SameLine();
     ImGui::SetNextItemWidth(220.0f);
     ImGui::InputText("Description##bill", description, sizeof(description));
@@ -52,19 +71,23 @@ void ShowBillsPage() {
             std::snprintf(statusText, sizeof(statusText), "Amount must be greater than zero.");
         } else if (dayDue < 1 || dayDue > 31) {
             std::snprintf(statusText, sizeof(statusText), "Day due must be between 1 and 31.");
-        } else if (category[0] == '\0') {
+        } else if (BillCategory(categoryPreset, category)[0] == '\0') {
             std::snprintf(statusText, sizeof(statusText), "Category is required.");
         } else {
             MonthlyBill bill(amount, description[0] ? description : "Monthly Bill",
-                             dayDue, category, paid);
+                             dayDue, BillCategory(categoryPreset, category), paid);
             if (tracker.addMonthlyBill(bill)) {
-                if (database) database->insertBill(bill);
-                std::snprintf(statusText, sizeof(statusText), "Bill added.");
-                amount = 0.0;
-                dayDue = 1;
-                paid = false;
-                description[0] = '\0';
-                category[0] = '\0';
+                if (database && !database->insertBill(bill)) {
+                    tracker.deleteMonthlyBill(bill.getId());
+                    std::snprintf(statusText, sizeof(statusText), "Could not save bill to database.");
+                } else {
+                    std::snprintf(statusText, sizeof(statusText), "Bill added.");
+                    amount = 0.0;
+                    dayDue = 1;
+                    paid = false;
+                    description[0] = '\0';
+                    category[0] = '\0';
+                }
             }
         }
     }
@@ -118,13 +141,24 @@ void ShowBillsPage() {
                 editPaid = bill.isPaid();
                 std::snprintf(editDescription, sizeof(editDescription), "%s", bill.getDescription().c_str());
                 std::snprintf(editCategory, sizeof(editCategory), "%s", bill.getCategory().c_str());
+                editCategoryPreset = kPresetCategoryCount - 1;
+                for (int i = 0; i < kPresetCategoryCount; ++i) {
+                    if (bill.getCategory() == kPresetCategories[i]) {
+                        editCategoryPreset = i;
+                        editCategory[0] = '\0';
+                        break;
+                    }
+                }
                 ImGui::OpenPopup("Edit Bill");
             }
             ImGui::TableSetColumnIndex(6);
             if (ImGui::SmallButton("Delete")) {
-                if (tracker.deleteMonthlyBill(bill.getId())) {
-                    if (database) database->deleteBill(bill.getId());
-                    std::snprintf(statusText, sizeof(statusText), "Bill deleted.");
+                if (database && !database->deleteBill(bill.getId())) {
+                    std::snprintf(statusText, sizeof(statusText),
+                                  "Could not delete bill in database.");
+                } else if (tracker.deleteMonthlyBill(bill.getId())) {
+                    std::snprintf(statusText, sizeof(statusText),
+                                  "Bill deleted.");
                 }
             }
             ImGui::PopID();
@@ -134,21 +168,66 @@ void ShowBillsPage() {
     if (bills.empty()) ImGui::TextDisabled("No bills added yet.");
 
     if (ImGui::BeginPopupModal("Edit Bill", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::InputDouble("Amount##editbill", &editAmount, 10.0, 100.0, "%.2f");
-        ImGui::InputInt("Day Due##editbill", &editDayDue);
-        ImGui::InputText("Category##editbill", editCategory, sizeof(editCategory));
-        ImGui::InputText("Description##editbill", editDescription, sizeof(editDescription));
-        ImGui::Checkbox("Paid##editbill", &editPaid);
+        if (ImGui::BeginTable("EditBillFields", 2,
+                              ImGuiTableFlags_SizingFixedFit)) {
+            ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Amount");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::InputDouble("##editBillAmount", &editAmount, 10.0, 100.0, "%.2f");
+            if (editAmount < 0.0) editAmount = 0.0;
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Day Due");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::InputInt("##editBillDayDue", &editDayDue);
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Category");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::Combo("##editBillCategory", &editCategoryPreset,
+                         kPresetCategories, kPresetCategoryCount);
+            if (editCategoryPreset == kPresetCategoryCount - 1) {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(180.0f);
+                ImGui::InputText("##editCustomBillCategory", editCategory,
+                                 sizeof(editCategory));
+            }
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Description");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::SetNextItemWidth(260.0f);
+            ImGui::InputText("##editBillDescription", editDescription,
+                             sizeof(editDescription));
+
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Status");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::Checkbox("Paid##editBillPaid", &editPaid);
+            ImGui::EndTable();
+        }
         if (ImGui::Button("Save")) {
             if (editAmount <= 0.0 || editDayDue < 1 || editDayDue > 31 ||
-                editCategory[0] == '\0') {
+                BillCategory(editCategoryPreset, editCategory)[0] == '\0') {
                 std::snprintf(statusText, sizeof(statusText), "Enter a valid amount, day, and category.");
             } else {
+                MonthlyBill original = tracker.getBills().at(editingId);
                 MonthlyBill updated(editingId, editAmount, editDescription,
-                                    editDayDue, editCategory, editPaid);
-                if (tracker.editMonthlyBill(editingId, updated)) {
-                    if (database) database->editBill(editingId, updated);
-                    std::snprintf(statusText, sizeof(statusText), "Bill updated.");
+                                    editDayDue,
+                                    BillCategory(editCategoryPreset, editCategory),
+                                    editPaid);
+                if (database && !database->editBill(editingId, updated)) {
+                    std::snprintf(statusText, sizeof(statusText),
+                                  "Could not update bill in database.");
+                } else if (tracker.editMonthlyBill(editingId, updated)) {
+                    std::snprintf(statusText, sizeof(statusText),
+                                  "Bill updated.");
                 }
                 ImGui::CloseCurrentPopup();
             }

@@ -32,9 +32,9 @@ class Database {
         bool editTransaction(int id, const Transaction& new_transaction);
         bool deleteTransaction(int id);
 
-        std::vector<MonthlyBudget> getBudgets();
-        std::vector<MonthlyBill> getBills();
-        std::vector<Transaction> getTransactions();
+        std::vector<MonthlyBudget> getBudgets() const;
+        std::vector<MonthlyBill> getBills() const;
+        std::vector<Transaction> getTransactions() const;
 };
 
 #endif
