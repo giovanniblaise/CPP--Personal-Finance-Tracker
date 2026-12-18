@@ -44,27 +44,50 @@ void ShowBillsPage() {
     ImGui::Separator();
     ImGui::Text("Add Bill");
 
-    ImGui::SetNextItemWidth(150.0f);
-    ImGui::InputDouble("Amount##bill", &amount, 10.0, 100.0, "%.2f");
-    if (amount < 0.0) amount = 0.0;
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(100.0f);
-    ImGui::InputInt("Day Due##bill", &dayDue);
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(160.0f);
-    ImGui::Combo("Category##bill", &categoryPreset,
-                 kPresetCategories, kPresetCategoryCount);
-    if (categoryPreset == kPresetCategoryCount - 1) {
-        ImGui::SameLine();
+    if (ImGui::BeginTable("CreateBillFields", 2,
+                          ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Amount");
+        ImGui::TableSetColumnIndex(1);
         ImGui::SetNextItemWidth(180.0f);
-        ImGui::InputText("Custom Category##bill", category,
-                         sizeof(category));
+        ImGui::InputDouble("##createBillAmount", &amount, 10.0, 100.0, "%.2f");
+        if (amount < 0.0) amount = 0.0;
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Day Due");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::InputInt("##createBillDayDue", &dayDue);
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Category");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::Combo("##createBillCategory", &categoryPreset,
+                     kPresetCategories, kPresetCategoryCount);
+        if (categoryPreset == kPresetCategoryCount - 1) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::InputText("##createBillCustomCategory", category,
+                             sizeof(category));
+        }
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Description");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(260.0f);
+        ImGui::InputText("##createBillDescription", description,
+                         sizeof(description));
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Status");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::Checkbox("Paid##createBillPaid", &paid);
+        ImGui::EndTable();
     }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(220.0f);
-    ImGui::InputText("Description##bill", description, sizeof(description));
-    ImGui::SameLine();
-    ImGui::Checkbox("Paid##bill", &paid);
 
     if (ImGui::Button("Add Bill")) {
         if (amount <= 0.0) {
@@ -122,19 +145,83 @@ void ShowBillsPage() {
 
         for (const MonthlyBill& bill : bills) {
             ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::Text("%d", bill.getDue());
-            ImGui::TableSetColumnIndex(1); ImGui::TextUnformatted(bill.getDescription().c_str());
-            ImGui::TableSetColumnIndex(2); ImGui::TextUnformatted(bill.getCategory().c_str());
-            ImGui::TableSetColumnIndex(3); ImGui::Text("$%.2f", bill.getAmount());
+            ImGui::PushID(bill.getId());
+
+            ImGui::TableSetColumnIndex(0);
+            if (editingId == bill.getId()) {
+                ImGui::SetNextItemWidth(65.0f);
+                ImGui::InputInt("##billTableDay", &editDayDue);
+            } else {
+                ImGui::Text("%d", bill.getDue());
+            }
+
+            ImGui::TableSetColumnIndex(1);
+            if (editingId == bill.getId()) {
+                ImGui::SetNextItemWidth(-1.0f);
+                ImGui::InputText("##billTableDescription", editDescription,
+                                 sizeof(editDescription));
+            } else {
+                ImGui::TextUnformatted(bill.getDescription().c_str());
+            }
+
+            ImGui::TableSetColumnIndex(2);
+            if (editingId == bill.getId()) {
+                ImGui::SetNextItemWidth(130.0f);
+                ImGui::Combo("##billTableCategory", &editCategoryPreset,
+                             kPresetCategories, kPresetCategoryCount);
+                if (editCategoryPreset == kPresetCategoryCount - 1) {
+                    ImGui::SetNextItemWidth(130.0f);
+                    ImGui::InputText("##billTableCustomCategory", editCategory,
+                                     sizeof(editCategory));
+                }
+            } else {
+                ImGui::TextUnformatted(bill.getCategory().c_str());
+            }
+
+            ImGui::TableSetColumnIndex(3);
+            if (editingId == bill.getId()) {
+                ImGui::SetNextItemWidth(95.0f);
+                ImGui::InputDouble("##billTableAmount", &editAmount, 10.0, 100.0, "%.2f");
+                if (editAmount < 0.0) editAmount = 0.0;
+            } else {
+                ImGui::Text("$%.2f", bill.getAmount());
+            }
+
             ImGui::TableSetColumnIndex(4);
-            ImGui::TextColored(bill.isPaid()
-                                   ? ImVec4(0.35f, 0.85f, 0.45f, 1.0f)
-                                   : ImVec4(0.95f, 0.45f, 0.45f, 1.0f),
-                               bill.isPaid() ? "Paid" : "Unpaid");
+            if (editingId == bill.getId()) {
+                ImGui::Checkbox("##billTablePaid", &editPaid);
+            } else {
+                ImGui::TextColored(bill.isPaid()
+                                       ? ImVec4(0.35f, 0.85f, 0.45f, 1.0f)
+                                       : ImVec4(0.95f, 0.45f, 0.45f, 1.0f),
+                                   bill.isPaid() ? "Paid" : "Unpaid");
+            }
 
             ImGui::TableSetColumnIndex(5);
-            ImGui::PushID(bill.getId());
-            if (ImGui::SmallButton("Edit")) {
+            if (editingId == bill.getId()) {
+                if (ImGui::SmallButton("Save")) {
+                    if (editAmount <= 0.0 || editDayDue < 1 || editDayDue > 31 ||
+                        BillCategory(editCategoryPreset, editCategory)[0] == '\0') {
+                        std::snprintf(statusText, sizeof(statusText),
+                                      "Enter a valid amount, day, and category.");
+                    } else {
+                        MonthlyBill updated(
+                            editingId, editAmount, editDescription,
+                            editDayDue,
+                            BillCategory(editCategoryPreset, editCategory),
+                            editPaid);
+                        if (database && !database->editBill(editingId, updated)) {
+                            std::snprintf(statusText, sizeof(statusText),
+                                          "Could not update bill in database.");
+                        } else if (tracker.editMonthlyBill(editingId, updated)) {
+                            std::snprintf(statusText, sizeof(statusText),
+                                          "Bill updated.");
+                            editingId = -1;
+                        }
+                    }
+                }
+                if (ImGui::SmallButton("Cancel")) editingId = -1;
+            } else if (ImGui::SmallButton("Edit")) {
                 editingId = bill.getId();
                 editAmount = bill.getAmount();
                 editDayDue = bill.getDue();
@@ -149,7 +236,6 @@ void ShowBillsPage() {
                         break;
                     }
                 }
-                ImGui::OpenPopup("Edit Bill");
             }
             ImGui::TableSetColumnIndex(6);
             if (ImGui::SmallButton("Delete")) {
@@ -167,73 +253,4 @@ void ShowBillsPage() {
     }
     if (bills.empty()) ImGui::TextDisabled("No bills added yet.");
 
-    if (ImGui::BeginPopupModal("Edit Bill", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        if (ImGui::BeginTable("EditBillFields", 2,
-                              ImGuiTableFlags_SizingFixedFit)) {
-            ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 110.0f);
-            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Amount");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(180.0f);
-            ImGui::InputDouble("##editBillAmount", &editAmount, 10.0, 100.0, "%.2f");
-            if (editAmount < 0.0) editAmount = 0.0;
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Day Due");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(180.0f);
-            ImGui::InputInt("##editBillDayDue", &editDayDue);
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Category");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(180.0f);
-            ImGui::Combo("##editBillCategory", &editCategoryPreset,
-                         kPresetCategories, kPresetCategoryCount);
-            if (editCategoryPreset == kPresetCategoryCount - 1) {
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(180.0f);
-                ImGui::InputText("##editCustomBillCategory", editCategory,
-                                 sizeof(editCategory));
-            }
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Description");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(260.0f);
-            ImGui::InputText("##editBillDescription", editDescription,
-                             sizeof(editDescription));
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Status");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::Checkbox("Paid##editBillPaid", &editPaid);
-            ImGui::EndTable();
-        }
-        if (ImGui::Button("Save")) {
-            if (editAmount <= 0.0 || editDayDue < 1 || editDayDue > 31 ||
-                BillCategory(editCategoryPreset, editCategory)[0] == '\0') {
-                std::snprintf(statusText, sizeof(statusText), "Enter a valid amount, day, and category.");
-            } else {
-                MonthlyBill original = tracker.getBills().at(editingId);
-                MonthlyBill updated(editingId, editAmount, editDescription,
-                                    editDayDue,
-                                    BillCategory(editCategoryPreset, editCategory),
-                                    editPaid);
-                if (database && !database->editBill(editingId, updated)) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Could not update bill in database.");
-                } else if (tracker.editMonthlyBill(editingId, updated)) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Bill updated.");
-                }
-                ImGui::CloseCurrentPopup();
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
-        ImGui::EndPopup();
-    }
 }

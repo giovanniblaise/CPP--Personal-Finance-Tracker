@@ -63,26 +63,45 @@ void ShowBudgetsPage() {
     ImGui::Separator();
 
     ImGui::Text("Create Budget");
-    ImGui::SetNextItemWidth(150.0f);
-    ImGui::InputText("Month (YYYY-MM)##budget", monthValue, sizeof(monthValue));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(150.0f);
-    ImGui::InputDouble("Limit##budget", &amount, 10.0, 100.0, "%.2f");
-    if (amount < 0.0) amount = 0.0;
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(160.0f);
-    ImGui::Combo("Category##budget", &categoryPreset,
-                 kPresetCategories, kPresetCategoryCount);
-    if (categoryPreset == kPresetCategoryCount - 1) {
-        ImGui::SameLine();
+    if (ImGui::BeginTable("CreateBudgetFields", 2,
+                          ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Month");
+        ImGui::TableSetColumnIndex(1);
         ImGui::SetNextItemWidth(180.0f);
-        ImGui::InputText("Custom Category##budget", category,
-                         sizeof(category));
+        ImGui::InputText("##createBudgetMonth", monthValue, sizeof(monthValue));
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Limit");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::InputDouble("##createBudgetLimit", &amount, 10.0, 100.0, "%.2f");
+        if (amount < 0.0) amount = 0.0;
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Category");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::Combo("##createBudgetCategory", &categoryPreset,
+                     kPresetCategories, kPresetCategoryCount);
+        if (categoryPreset == kPresetCategoryCount - 1) {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(180.0f);
+            ImGui::InputText("##createBudgetCustomCategory", category,
+                             sizeof(category));
+        }
+
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Description");
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(260.0f);
+        ImGui::InputText("##createBudgetDescription", description,
+                         sizeof(description));
+        ImGui::EndTable();
     }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(220.0f);
-    ImGui::InputText("Description##budget", description, sizeof(description));
-    ImGui::SameLine();
 
     if (ImGui::Button("Create Budget")) {
         if (!IsValidMonth(monthValue)) {
@@ -142,10 +161,48 @@ void ShowBudgetsPage() {
 
         for (const MonthlyBudget& budget : budgets) {
             ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted(budget.getMonth().c_str());
-            ImGui::TableSetColumnIndex(1); ImGui::TextUnformatted(budget.getCategory().c_str());
-            ImGui::TableSetColumnIndex(2); ImGui::TextUnformatted(budget.getDescription().c_str());
-            ImGui::TableSetColumnIndex(3); ImGui::Text("$%.2f", budget.getAmount());
+            ImGui::PushID(budget.getId());
+
+            ImGui::TableSetColumnIndex(0);
+            if (editingId == budget.getId()) {
+                ImGui::SetNextItemWidth(85.0f);
+                ImGui::InputText("##budgetTableMonth", editMonth, sizeof(editMonth));
+            } else {
+                ImGui::TextUnformatted(budget.getMonth().c_str());
+            }
+
+            ImGui::TableSetColumnIndex(1);
+            if (editingId == budget.getId()) {
+                ImGui::SetNextItemWidth(115.0f);
+                ImGui::Combo("##budgetTableCategory", &editCategoryPreset,
+                             kPresetCategories, kPresetCategoryCount);
+                if (editCategoryPreset == kPresetCategoryCount - 1) {
+                    ImGui::SetNextItemWidth(115.0f);
+                    ImGui::InputText("##budgetTableCustomCategory", editCategory,
+                                     sizeof(editCategory));
+                }
+            } else {
+                ImGui::TextUnformatted(budget.getCategory().c_str());
+            }
+
+            ImGui::TableSetColumnIndex(2);
+            if (editingId == budget.getId()) {
+                ImGui::SetNextItemWidth(-1.0f);
+                ImGui::InputText("##budgetTableDescription", editDescription,
+                                 sizeof(editDescription));
+            } else {
+                ImGui::TextUnformatted(budget.getDescription().c_str());
+            }
+
+            ImGui::TableSetColumnIndex(3);
+            if (editingId == budget.getId()) {
+                ImGui::SetNextItemWidth(95.0f);
+                ImGui::InputDouble("##budgetTableLimit", &editAmount, 10.0, 100.0, "%.2f");
+                if (editAmount < 0.0) editAmount = 0.0;
+            } else {
+                ImGui::Text("$%.2f", budget.getAmount());
+            }
+
             ImGui::TableSetColumnIndex(4); ImGui::Text("$%.2f", budget.getSpent());
             ImGui::TableSetColumnIndex(5);
             ImGui::TextColored(budget.budgetLeft() >= 0.0
@@ -154,8 +211,29 @@ void ShowBudgetsPage() {
                                "$%.2f", budget.budgetLeft());
 
             ImGui::TableSetColumnIndex(6);
-            ImGui::PushID(budget.getId());
-            if (ImGui::SmallButton("Edit")) {
+            if (editingId == budget.getId()) {
+                if (ImGui::SmallButton("Save")) {
+                    if (!IsValidMonth(editMonth) || editAmount <= 0.0 ||
+                        BudgetCategory(editCategoryPreset, editCategory)[0] == '\0') {
+                        std::snprintf(statusText, sizeof(statusText),
+                                      "Enter a valid month, limit, and category.");
+                    } else {
+                        MonthlyBudget updated(
+                            editingId, editAmount, editDescription,
+                            editMonth, 0.0,
+                            BudgetCategory(editCategoryPreset, editCategory));
+                        if (database && !database->editBudget(editingId, updated)) {
+                            std::snprintf(statusText, sizeof(statusText),
+                                          "Could not update budget in database.");
+                        } else if (tracker.editBudget(editingId, updated)) {
+                            std::snprintf(statusText, sizeof(statusText),
+                                          "Budget updated.");
+                            editingId = -1;
+                        }
+                    }
+                }
+                if (ImGui::SmallButton("Cancel")) editingId = -1;
+            } else if (ImGui::SmallButton("Edit")) {
                 editingId = budget.getId();
                 editAmount = budget.getAmount();
                 std::snprintf(editMonth, sizeof(editMonth), "%s", budget.getMonth().c_str());
@@ -169,7 +247,6 @@ void ShowBudgetsPage() {
                         break;
                     }
                 }
-                ImGui::OpenPopup("Edit Budget");
             }
             ImGui::TableSetColumnIndex(7);
             if (ImGui::SmallButton("Delete")) {
@@ -187,67 +264,4 @@ void ShowBudgetsPage() {
     }
     if (budgets.empty()) ImGui::TextDisabled("No budgets created yet.");
 
-    if (ImGui::BeginPopupModal("Edit Budget", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        if (ImGui::BeginTable("EditBudgetFields", 2,
-                              ImGuiTableFlags_SizingFixedFit)) {
-            ImGui::TableSetupColumn("Field", ImGuiTableColumnFlags_WidthFixed, 110.0f);
-            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Month");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(180.0f);
-            ImGui::InputText("##editMonth", editMonth, sizeof(editMonth));
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Limit");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(180.0f);
-            ImGui::InputDouble("##editLimit", &editAmount, 10.0, 100.0, "%.2f");
-            if (editAmount < 0.0) editAmount = 0.0;
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Category");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(180.0f);
-            ImGui::Combo("##editBudgetCategory", &editCategoryPreset,
-                         kPresetCategories, kPresetCategoryCount);
-            if (editCategoryPreset == kPresetCategoryCount - 1) {
-                ImGui::SameLine();
-                ImGui::SetNextItemWidth(180.0f);
-                ImGui::InputText("##editCustomBudgetCategory", editCategory,
-                                 sizeof(editCategory));
-            }
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0); ImGui::TextUnformatted("Description");
-            ImGui::TableSetColumnIndex(1);
-            ImGui::SetNextItemWidth(260.0f);
-            ImGui::InputText("##editBudgetDescription", editDescription,
-                             sizeof(editDescription));
-            ImGui::EndTable();
-        }
-        if (ImGui::Button("Save")) {
-            if (!IsValidMonth(editMonth) || editAmount <= 0.0 ||
-                BudgetCategory(editCategoryPreset, editCategory)[0] == '\0') {
-                std::snprintf(statusText, sizeof(statusText), "Enter a valid month, limit, and category.");
-            } else {
-                MonthlyBudget original = tracker.getBudgets().at(editingId);
-                MonthlyBudget updated(editingId, editAmount, editDescription,
-                                      editMonth, 0.0,
-                                      BudgetCategory(editCategoryPreset, editCategory));
-                if (database && !database->editBudget(editingId, updated)) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Could not update budget in database.");
-                } else if (tracker.editBudget(editingId, updated)) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Budget updated.");
-                }
-                ImGui::CloseCurrentPopup();
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
-        ImGui::EndPopup();
-    }
 }

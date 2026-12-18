@@ -114,7 +114,8 @@ void ShowDashboard() {
                               ImPlotFlags_NoMouseText |
                               ImPlotFlags_NoBoxSelect)) {
             ImPlot::SetupAxes("Category", "Amount ($)",
-                              ImPlotAxisFlags_Lock,
+                              ImPlotAxisFlags_Lock |
+                              ImPlotAxisFlags_NoTickLabels,
                               ImPlotAxisFlags_LockMin);
             double overviewLimits[] = {totalBudget};
             double overviewSpent[] = {std::min(totalBudget, totalSpent)};
@@ -290,17 +291,16 @@ void ShowDashboard() {
             for (std::size_t i = 0; i < dateLabels.size(); ++i) {
                 xSeries.push_back(static_cast<double>(i));
             }
+            ImPlotSpec incomeSpec;
+            incomeSpec.Marker = ImPlotMarker_Circle;
             ImPlot::PlotLine("Income", xSeries.data(), incomeSeries.data(),
-                             static_cast<int>(incomeSeries.size()));
-            ImPlot::PlotScatter("Income", xSeries.data(), incomeSeries.data(),
-                                static_cast<int>(incomeSeries.size()));
+                             static_cast<int>(incomeSeries.size()), incomeSpec);
             ImPlotSpec expenseSpec;
             expenseSpec.LineColor = ImVec4(0.95f, 0.35f, 0.35f, 1.0f);
             expenseSpec.FillColor = ImVec4(0.95f, 0.35f, 0.35f, 1.0f);
+            expenseSpec.Marker = ImPlotMarker_Circle;
             ImPlot::PlotLine("Expenses", xSeries.data(), expenseSeries.data(),
                              static_cast<int>(expenseSeries.size()), expenseSpec);
-            ImPlot::PlotScatter("Expenses", xSeries.data(), expenseSeries.data(),
-                                static_cast<int>(expenseSeries.size()), expenseSpec);
             ImPlot::EndPlot();
         }
     }
