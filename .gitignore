@@ -20,7 +20,10 @@ compile_commands.json
 .idea/
 *.swp
 *.swo
+*.ini
+
 *~
+external/glfw/
 
 # SQLite database files
 *.db
