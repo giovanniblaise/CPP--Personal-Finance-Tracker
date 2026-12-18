@@ -7,6 +7,8 @@
 #include <ctime>
 #include <cstdio>
 #include <map>
+#include <map>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -230,9 +232,8 @@ void ShowDashboard() {
     std::map<std::string, std::pair<double, double>> totalsByDate;
     for (const auto& entry : tracker.getTransactions()) {
         const Transaction& transaction = entry.second;
-        std::string date = transaction.getDate();
-        if (date.empty()) continue;
-        auto& totals = totalsByDate[date];
+        if (transaction.getDate().empty()) continue;
+        auto& totals = totalsByDate[transaction.getDate()];
         if (transaction.getType() == "Income") totals.first += transaction.getAmount();
         if (transaction.getType() == "Expense") totals.second += transaction.getAmount();
     }
@@ -240,52 +241,50 @@ void ShowDashboard() {
     if (totalsByDate.empty()) {
         ImGui::TextDisabled("No transactions to chart.");
     } else {
+        std::vector<std::string> dateLabels;
         std::vector<double> incomeSeries;
         std::vector<double> expenseSeries;
-        std::vector<std::string> dateLabels;
         for (const auto& entry : totalsByDate) {
             dateLabels.push_back(entry.first);
             incomeSeries.push_back(entry.second.first);
             expenseSeries.push_back(entry.second.second);
         }
 
-        const double plotWidth = std::max({
-            900.0,
-            static_cast<double>(ImGui::GetContentRegionAvail().x),
-            static_cast<double>(dateLabels.size()) * 90.0
-        });
-        if (ImPlot::BeginPlot("##IncomeExpensesOverTime",
-                              ImVec2(static_cast<float>(plotWidth), 260),
+        if (ImPlot::BeginPlot("##DashboardIncomeExpensesOverTime",
+                              ImVec2(-1, 260),
+                              ImPlotFlags_NoInputs |
                               ImPlotFlags_NoMenus |
                               ImPlotFlags_NoMouseText |
-                              ImPlotFlags_NoBoxSelect |
-                              ImPlotFlags_NoInputs)) {
+                              ImPlotFlags_NoBoxSelect)) {
             ImPlot::SetupAxes("Date", "Amount ($)",
                               ImPlotAxisFlags_Lock,
                               ImPlotAxisFlags_Lock);
 
-            if (dateLabels.size() >= 2) {
-                std::vector<const char*> tickLabels;
-                for (const std::string& label : dateLabels) {
-                    tickLabels.push_back(label.c_str());
-                }
-                ImPlot::SetupAxisTicks(ImAxis_X1, 0.0,
-                                       static_cast<double>(dateLabels.size() - 1),
-                                       static_cast<int>(dateLabels.size()),
-                                       tickLabels.data());
-            } else {
-                const char* oneDateLabels[] = {dateLabels[0].c_str(), ""};
+            std::vector<const char*> tickLabels;
+            for (const std::string& date : dateLabels) {
+                tickLabels.push_back(date.c_str());
+            }
+            if (tickLabels.size() == 1) {
+                const char* oneDateLabels[] = {tickLabels[0], ""};
                 ImPlot::SetupAxisTicks(ImAxis_X1, 0.0, 1.0, 2,
                                        oneDateLabels);
+            } else {
+                ImPlot::SetupAxisTicks(ImAxis_X1, 0.0,
+                                       static_cast<double>(tickLabels.size() - 1),
+                                       static_cast<int>(tickLabels.size()),
+                                       tickLabels.data());
             }
 
             double yMax = 1.0;
             for (double value : incomeSeries) yMax = std::max(yMax, value);
             for (double value : expenseSeries) yMax = std::max(yMax, value);
             yMax *= 1.15;
-            ImPlot::SetupAxesLimits(-0.25,
-                                    std::max(0.0, static_cast<double>(dateLabels.size() - 1) + 0.25),
-                                    0.0, yMax, ImPlotCond_Always);
+            ImPlot::SetupAxesLimits(
+                tickLabels.size() == 1 ? -0.75 : -0.25,
+                tickLabels.size() == 1
+                    ? 1.75
+                    : std::max(0.0, static_cast<double>(dateLabels.size() - 1) + 0.25),
+                0.0, yMax, ImPlotCond_Always);
 
             std::vector<double> xSeries;
             for (std::size_t i = 0; i < dateLabels.size(); ++i) {
@@ -295,6 +294,7 @@ void ShowDashboard() {
             incomeSpec.Marker = ImPlotMarker_Circle;
             ImPlot::PlotLine("Income", xSeries.data(), incomeSeries.data(),
                              static_cast<int>(incomeSeries.size()), incomeSpec);
+
             ImPlotSpec expenseSpec;
             expenseSpec.LineColor = ImVec4(0.95f, 0.35f, 0.35f, 1.0f);
             expenseSpec.FillColor = ImVec4(0.95f, 0.35f, 0.35f, 1.0f);
