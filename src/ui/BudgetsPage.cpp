@@ -57,7 +57,6 @@ void InitializeMonth() {
 void ShowBudgetsPage() {
     InitializeMonth();
     Tracker& tracker = AppState::GetTracker();
-    Database* database = AppState::GetDatabase();
 
     ImGui::Text("Budgets");
     ImGui::Separator();
@@ -115,17 +114,13 @@ void ShowBudgetsPage() {
                                  monthValue, 0.0,
                                  BudgetCategory(categoryPreset, category));
             if (tracker.addBudget(budget)) {
-                if (database && !database->insertBudget(budget)) {
-                    tracker.deleteBudget(budget.getId());
-                    std::snprintf(statusText, sizeof(statusText), "Could not save budget to database.");
-                } else {
-                    std::snprintf(statusText, sizeof(statusText), "Budget created.");
-                    amount = 0.0;
-                    description[0] = '\0';
-                    category[0] = '\0';
-                }
+                std::snprintf(statusText, sizeof(statusText), "Budget created.");
+
+                amount = 0.0;
+                description[0] = '\0';
+                category[0] = '\0';
             } else {
-                std::snprintf(statusText, sizeof(statusText), "Could not create budget.");
+                std::snprintf(statusText, sizeof(statusText), "Could not create budget in database.");
             }
         }
     }
@@ -222,13 +217,13 @@ void ShowBudgetsPage() {
                             editingId, editAmount, editDescription,
                             editMonth, 0.0,
                             BudgetCategory(editCategoryPreset, editCategory));
-                        if (database && !database->editBudget(editingId, updated)) {
-                            std::snprintf(statusText, sizeof(statusText),
-                                          "Could not update budget in database.");
-                        } else if (tracker.editBudget(editingId, updated)) {
+                        if (tracker.editBudget(editingId, updated)) {
                             std::snprintf(statusText, sizeof(statusText),
                                           "Budget updated.");
                             editingId = -1;
+                        } else {
+                            std::snprintf(statusText, sizeof(statusText),
+                                          "Could not update budget in database.");
                         }
                     }
                 }
@@ -250,12 +245,10 @@ void ShowBudgetsPage() {
             }
             ImGui::TableSetColumnIndex(7);
             if (ImGui::SmallButton("Delete")) {
-                if (database && !database->deleteBudget(budget.getId())) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Could not delete budget in database.");
-                } else if (tracker.deleteBudget(budget.getId())) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Budget deleted.");
+                if (tracker.deleteBudget(budget.getId())) {
+                    std::snprintf(statusText, sizeof(statusText), "Budget deleted from database.");
+                } else {
+                    std::snprintf(statusText, sizeof(statusText), "Could not delete budget.");
                 }
             }
             ImGui::PopID();

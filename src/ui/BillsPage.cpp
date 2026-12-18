@@ -38,7 +38,6 @@ const char* BillCategory(int preset, char* custom) {
 
 void ShowBillsPage() {
     Tracker& tracker = AppState::GetTracker();
-    Database* database = AppState::GetDatabase();
 
     ImGui::Text("Monthly Bills");
     ImGui::Separator();
@@ -100,17 +99,15 @@ void ShowBillsPage() {
             MonthlyBill bill(amount, description[0] ? description : "Monthly Bill",
                              dayDue, BillCategory(categoryPreset, category), paid);
             if (tracker.addMonthlyBill(bill)) {
-                if (database && !database->insertBill(bill)) {
-                    tracker.deleteMonthlyBill(bill.getId());
-                    std::snprintf(statusText, sizeof(statusText), "Could not save bill to database.");
-                } else {
-                    std::snprintf(statusText, sizeof(statusText), "Bill added.");
-                    amount = 0.0;
-                    dayDue = 1;
-                    paid = false;
-                    description[0] = '\0';
-                    category[0] = '\0';
-                }
+                std::snprintf(statusText, sizeof(statusText), "Bill added to database.");
+
+                amount = 0.0;
+                dayDue = 1;
+                paid = false;
+                description[0] = '\0';
+                category[0] = '\0';
+            } else {
+                std::snprintf(statusText, sizeof(statusText), "Could not add bill to database.");
             }
         }
     }
@@ -129,7 +126,7 @@ void ShowBillsPage() {
                   if (a.getDue() == b.getDue()) return a.getId() > b.getId();
                   return a.getDue() < b.getDue();
               });
-
+    
     if (ImGui::BeginTable("BillsTable", 7,
                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                           ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY,
@@ -210,13 +207,13 @@ void ShowBillsPage() {
                             editDayDue,
                             BillCategory(editCategoryPreset, editCategory),
                             editPaid);
-                        if (database && !database->editBill(editingId, updated)) {
-                            std::snprintf(statusText, sizeof(statusText),
-                                          "Could not update bill in database.");
-                        } else if (tracker.editMonthlyBill(editingId, updated)) {
+                        if (tracker.editMonthlyBill(editingId, updated)) {
                             std::snprintf(statusText, sizeof(statusText),
                                           "Bill updated.");
                             editingId = -1;
+                        } else {
+                            std::snprintf(statusText, sizeof(statusText),
+                                          "Could not update bill in database.");
                         }
                     }
                 }
@@ -239,12 +236,10 @@ void ShowBillsPage() {
             }
             ImGui::TableSetColumnIndex(6);
             if (ImGui::SmallButton("Delete")) {
-                if (database && !database->deleteBill(bill.getId())) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Could not delete bill in database.");
-                } else if (tracker.deleteMonthlyBill(bill.getId())) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Bill deleted.");
+                if (tracker.deleteMonthlyBill(bill.getId())) {
+                    std::snprintf(statusText, sizeof(statusText), "Bill deleted from database.");
+                } else {
+                    std::snprintf(statusText, sizeof(statusText), "Could not delete bill from database.");
                 }
             }
             ImGui::PopID();

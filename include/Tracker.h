@@ -5,9 +5,12 @@
 #include "Budget.h"
 #include "MonthlyBill.h"
 #include "Transaction.h"
+#include "Database.h"
 
 class Tracker {
     private:
+        Database database;
+
         std::unordered_map<int, MonthlyBudget> budgets;
         std::unordered_map<int, MonthlyBill> bills;
         std::unordered_map<int, Transaction> transactions;
@@ -15,7 +18,7 @@ class Tracker {
         void synchronizeBudgets(); 
     
     public:
-        Tracker() = default;
+        explicit Tracker(const std::string& file);
 
         bool addBudget(const MonthlyBudget& new_budget);
         bool deleteBudget(int id);
