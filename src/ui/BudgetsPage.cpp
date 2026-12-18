@@ -151,7 +151,7 @@ void ShowBudgetsPage() {
 
             ImGui::TableSetColumnIndex(6);
             ImGui::PushID(budget.getId());
-            if (ImGui::SmallButton("Edit")) {
+            if (ImGui::SmallButton("Edit##Budget")) {
                 editingId = budget.getId();
                 editAmount = budget.getAmount();
                 std::snprintf(editMonth, sizeof(editMonth), "%s", budget.getMonth().c_str());
@@ -168,7 +168,7 @@ void ShowBudgetsPage() {
                 openEditPopup = true;
             }
             ImGui::TableSetColumnIndex(7);
-            if (ImGui::SmallButton("Delete")) {
+            if (ImGui::SmallButton("Delete##Budget")) {
                 if (tracker.deleteBudget(budget.getId())) {
                     std::snprintf(statusText, sizeof(statusText), "Budget deleted from database.");
                 } else {

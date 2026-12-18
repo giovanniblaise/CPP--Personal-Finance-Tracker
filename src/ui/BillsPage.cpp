@@ -132,7 +132,7 @@ void ShowBillsPage() {
 
             ImGui::TableSetColumnIndex(5);
             ImGui::PushID(bill.getId());
-            if (ImGui::SmallButton("Edit")) {
+            if (ImGui::SmallButton("Edit##Bill")) {
                 editingId = bill.getId();
                 editAmount = bill.getAmount();
                 editDayDue = bill.getDue();
@@ -150,7 +150,7 @@ void ShowBillsPage() {
                 openBillsPopup = true;
             }
             ImGui::TableSetColumnIndex(6);
-            if (ImGui::SmallButton("Delete")) {
+            if (ImGui::SmallButton("Delete##Bill")) {
                 if (tracker.deleteMonthlyBill(bill.getId())) {
                     std::snprintf(statusText, sizeof(statusText), "Bill deleted from database.");
                 } else {

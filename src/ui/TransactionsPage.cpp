@@ -279,7 +279,7 @@ void ShowTransactionsPage() {
 
             ImGui::TableSetColumnIndex(5);
             ImGui::PushID(transaction.getId());
-            if (ImGui::SmallButton("Edit")) {
+            if (ImGui::SmallButton("Edit##Transaction")) {
                 editingId = transaction.getId();
                 editAmount = transaction.getAmount();
                 std::snprintf(editDescription, sizeof(editDescription), "%s",
@@ -296,7 +296,7 @@ void ShowTransactionsPage() {
             }
 
             ImGui::TableSetColumnIndex(6);
-            if (ImGui::SmallButton("Delete")) {
+            if (ImGui::SmallButton("Delete##Transaction")) {
     if (tracker.deleteTransaction(transaction.getId())) {
         std::snprintf(statusText, sizeof(statusText), "Transaction deleted from database.");
     } else {
