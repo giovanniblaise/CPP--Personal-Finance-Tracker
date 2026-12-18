@@ -365,3 +365,78 @@ bool Database::deleteBill(int id) {
 
     return result == SQLITE_DONE && sqlite3_changes(db) > 0;
 }
+
+std::vector<MonthlyBudget> Database::getBudgets() {
+    std::vector<MonthlyBudget> budgets;
+    const char* sql_statement =
+        "SELECT id, amount, description, category, month FROM budgets;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql_statement, -1, &stmt, nullptr) != SQLITE_OK) {
+        return budgets;
+    }
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        budgets.emplace_back(
+            sqlite3_column_int(stmt, 0),
+            sqlite3_column_double(stmt, 1),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
+            std::string(reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4))),
+            0.0,
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3))
+        );
+    }
+
+    sqlite3_finalize(stmt);
+    return budgets;
+}
+
+std::vector<MonthlyBill> Database::getBills() {
+    std::vector<MonthlyBill> bills;
+    const char* sql_statement =
+        "SELECT id, amount, description, category, day_due, paid FROM bills;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql_statement, -1, &stmt, nullptr) != SQLITE_OK) {
+        return bills;
+    }
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        bills.emplace_back(
+            sqlite3_column_int(stmt, 0),
+            sqlite3_column_double(stmt, 1),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
+            sqlite3_column_int(stmt, 4),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3)),
+            sqlite3_column_int(stmt, 5) != 0
+        );
+    }
+
+    sqlite3_finalize(stmt);
+    return bills;
+}
+
+std::vector<Transaction> Database::getTransactions() {
+    std::vector<Transaction> transactions;
+    const char* sql_statement =
+        "SELECT id, amount, description, category, date, type FROM transactions;";
+    sqlite3_stmt* stmt = nullptr;
+
+    if (sqlite3_prepare_v2(db, sql_statement, -1, &stmt, nullptr) != SQLITE_OK) {
+        return transactions;
+    }
+
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        transactions.emplace_back(
+            sqlite3_column_int(stmt, 0),
+            sqlite3_column_double(stmt, 1),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2)),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4)),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5)),
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3))
+        );
+    }
+
+    sqlite3_finalize(stmt);
+    return transactions;
+}
