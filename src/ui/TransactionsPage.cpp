@@ -345,7 +345,7 @@ void ShowTransactionsPage() {
                 if (ImGui::SmallButton("Cancel")) {
                     editingId = -1;
                 }
-            } else if (ImGui::SmallButton("Edit")) {
+            } else if (ImGui::SmallButton("Edit##Transaction")) {
                 editingId = transaction.getId();
                 editAmount = transaction.getAmount();
                 std::snprintf(editDescription, sizeof(editDescription), "%s",
@@ -361,7 +361,7 @@ void ShowTransactionsPage() {
             }
 
             ImGui::TableSetColumnIndex(6);
-            if (ImGui::SmallButton("Delete")) {
+            if (ImGui::SmallButton("Delete##Transaction")) {
                 if (tracker.deleteTransaction(transaction.getId())) {
                     std::snprintf(statusText, sizeof(statusText),
                                   "Transaction deleted from database.");

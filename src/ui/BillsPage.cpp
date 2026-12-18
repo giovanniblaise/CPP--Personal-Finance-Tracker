@@ -218,7 +218,7 @@ void ShowBillsPage() {
                     }
                 }
                 if (ImGui::SmallButton("Cancel")) editingId = -1;
-            } else if (ImGui::SmallButton("Edit")) {
+            } else if (ImGui::SmallButton("Edit##Bill")) {
                 editingId = bill.getId();
                 editAmount = bill.getAmount();
                 editDayDue = bill.getDue();
@@ -235,7 +235,7 @@ void ShowBillsPage() {
                 }
             }
             ImGui::TableSetColumnIndex(6);
-            if (ImGui::SmallButton("Delete")) {
+            if (ImGui::SmallButton("Delete##Bill")) {
                 if (tracker.deleteMonthlyBill(bill.getId())) {
                     std::snprintf(statusText, sizeof(statusText), "Bill deleted from database.");
                 } else {
