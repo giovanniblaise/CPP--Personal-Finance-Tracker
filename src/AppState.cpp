@@ -1,30 +1,21 @@
 #include "AppState.h"
+#include <memory>
+#include <stdexcept>
 
 namespace {
-Tracker tracker;
-Database* database = nullptr;
+    std::unique_ptr<Tracker> tracker;
 }
 
 namespace AppState {
-Tracker& GetTracker() {
-    return tracker;
-}
+    Tracker& GetTracker() {
+        if (!tracker) {
+            throw std::runtime_error("Tracker not found.");
+        }
 
-Database* GetDatabase() {
-    return database;
-}
-
-void Initialize(Database& databaseRef) {
-    database = &databaseRef;
-
-    for (const Transaction& transaction : database->getTransactions()) {
-        tracker.addTransaction(transaction);
+        return *tracker;
     }
-    for (const MonthlyBudget& budget : database->getBudgets()) {
-        tracker.addBudget(budget);
+    
+    void Initialize(const std::string& file) {
+        tracker = std::make_unique<Tracker>(file);
     }
-    for (const MonthlyBill& bill : database->getBills()) {
-        tracker.addMonthlyBill(bill);
-    }
-}
 }

@@ -90,14 +90,29 @@ void ShowDashboard() {
 
     double totalBudget = 0.0;
     double totalSpent = 0.0;
+    bool hasOverallBudget = false;
+
     std::vector<std::string> labels;
     std::vector<double> limits;
     std::vector<double> spent;
+
     for (const auto& entry : tracker.getBudgets()) {
         const MonthlyBudget& budget = entry.second;
-        if (budget.getMonth() == month) {
-            totalBudget += budget.getAmount();
-            totalSpent += budget.getSpent();
+
+        if (budget.getMonth() != month) {
+            continue;
+        }
+
+        if (budget.getCategory() == "All") {
+            totalBudget = budget.getAmount();
+            totalSpent = budget.getSpent();
+            hasOverallBudget = true;
+        } else {
+            if (!hasOverallBudget) {
+                totalBudget += budget.getAmount();
+                totalSpent += budget.getSpent();
+            }
+
             labels.push_back(budget.getCategory());
             limits.push_back(budget.getAmount());
             spent.push_back(budget.getSpent());

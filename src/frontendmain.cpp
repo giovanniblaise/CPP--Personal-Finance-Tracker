@@ -7,55 +7,54 @@
 
 #include "MainWindow.h"
 #include "AppState.h"
-#include "Database.h"
 #include <iostream>
 
 int main() {
     try {
-        Database database("finance.db");
-        AppState::Initialize(database);
+        AppState::Initialize("tracker.db");
 
-    // Initialize GLFW
-    if (!glfwInit())
-        return -1;
+        // Initialize GLFW
+        if (!glfwInit())
+            return -1;
 
-    // OpenGL configuration
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+        // OpenGL configuration
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    // Create application window
-    GLFWwindow* window = glfwCreateWindow(
-        1280,
-        720,
-        "Personal Finance Tracker",
-        nullptr,
-        nullptr
-    );
+        // Create application window
+        GLFWwindow* window = glfwCreateWindow(
+            1280,
+            720,
+            "Personal Finance Tracker",
+            nullptr,
+            nullptr
+        );
 
-    if (window == nullptr) {
-        glfwTerminate();
-        return -1;
-    }
+        if (window == nullptr) {
+            glfwTerminate();
+            return -1;
+        }
 
-    glfwMakeContextCurrent(window);
-    glfwSwapInterval(1);
+        glfwMakeContextCurrent(window);
+        glfwSwapInterval(1);
 
-    // Initialize ImGui
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImPlot::CreateContext();
+        // Initialize ImGui
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        ImPlot::CreateContext();
 
-    ImGuiIO& io = ImGui::GetIO();
-    (void)io;
 
-    ImGui::StyleColorsDark();
+        ImGuiIO& io = ImGui::GetIO();
+        (void)io;
 
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init("#version 330");
+        ImGui::StyleColorsDark();
 
-    // Main application loop
-    while (!glfwWindowShouldClose(window)) {
+        ImGui_ImplGlfw_InitForOpenGL(window, true);
+        ImGui_ImplOpenGL3_Init("#version 330");
+
+        // Main application loop
+        while (!glfwWindowShouldClose(window)) {
 
         glfwPollEvents();
 
@@ -81,15 +80,17 @@ int main() {
         glfwSwapBuffers(window);
     }
 
-    // Cleanup
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
+        // Cleanup
+        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplGlfw_Shutdown();
 
-    ImGui::DestroyContext();
-    ImPlot::DestroyContext();
-    glfwDestroyWindow(window);
-    glfwTerminate();
-    }
+        ImPlot::DestroyContext();
+        ImGui::DestroyContext();
+        
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        }
+    
     catch (const std::exception& error) {
         std::cerr << "Failed to initialize application: " << error.what() << '\n';
         return -1;

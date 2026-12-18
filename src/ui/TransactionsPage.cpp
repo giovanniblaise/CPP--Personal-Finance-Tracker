@@ -14,7 +14,6 @@
 #include <vector>
 
 namespace {
-Tracker& tracker = AppState::GetTracker();
 
 char monthFilter[8] = "2026-12";
 char addDescription[128] = "";
@@ -109,6 +108,8 @@ void InitializeDates() {
 }
 
 void ShowTransactionsPage() {
+    Tracker& tracker = AppState::GetTracker();
+    
     InitializeDates();
 
     const char* types[] = {"Income", "Expense"};
@@ -205,23 +206,13 @@ void ShowTransactionsPage() {
             );
 
             if (tracker.addTransaction(transaction)) {
-                Database* database = AppState::GetDatabase();
-                if (database && database->insertTransaction(transaction)) {
-                    std::snprintf(statusText, sizeof(statusText), "Transaction added.");
-                    addAmount = 0.0;
-                    addDescription[0] = '\0';
-                    addCategory[0] = '\0';
-                } else if (database) {
-                    tracker.deleteTransaction(transaction.getId());
-                    std::snprintf(statusText, sizeof(statusText), "Could not save transaction to database.");
-                } else {
-                    std::snprintf(statusText, sizeof(statusText), "Transaction added.");
-                    addAmount = 0.0;
-                    addDescription[0] = '\0';
-                    addCategory[0] = '\0';
-                }
+                std::snprintf(statusText, sizeof(statusText), "Transaction added to database.");
+
+                addAmount = 0.0;
+                addDescription[0] = '\0';
+                addCategory[0] = '\0';
             } else {
-                std::snprintf(statusText, sizeof(statusText), "Could not add transaction.");
+                std::snprintf(statusText, sizeof(statusText), "Could not add transaction to database.");
             }
         }
     }
@@ -253,6 +244,7 @@ void ShowTransactionsPage() {
                   return left.getDate() > right.getDate();
               });
 
+    bool openTransactionPopup = false;          
     if (ImGui::BeginTable("TransactionsTable", 7,
                           ImGuiTableFlags_Borders |
                           ImGuiTableFlags_RowBg |
@@ -300,20 +292,17 @@ void ShowTransactionsPage() {
                                   sizeof(editCategory),
                                   transaction.getCategory());
                 editType = transaction.getType() == "Income" ? 0 : 1;
-                ImGui::OpenPopup("Edit Transaction");
+                openTransactionPopup = true;
             }
 
             ImGui::TableSetColumnIndex(6);
             if (ImGui::SmallButton("Delete")) {
-                Database* database = AppState::GetDatabase();
-                if (database && !database->deleteTransaction(transaction.getId())) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Could not delete transaction in database.");
-                } else if (tracker.deleteTransaction(transaction.getId())) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Transaction deleted.");
-                }
-            }
+    if (tracker.deleteTransaction(transaction.getId())) {
+        std::snprintf(statusText, sizeof(statusText), "Transaction deleted from database.");
+    } else {
+        std::snprintf(statusText, sizeof(statusText), "Could not delete transaction from database.");
+    }
+}
             ImGui::PopID();
         }
 
@@ -326,6 +315,9 @@ void ShowTransactionsPage() {
                                 : "No transactions yet.");
     }
 
+    if (openTransactionPopup) {
+        ImGui::OpenPopup("Edit Transaction");
+    }
     if (ImGui::BeginPopupModal("Edit Transaction", nullptr,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
         if (ImGui::BeginTable("EditTransactionFields", 2,
@@ -394,15 +386,13 @@ void ShowTransactionsPage() {
                     types[editType],
                     SelectedCategory(editCategoryPreset, editCategory)
                 );
-                Database* database = AppState::GetDatabase();
-                if (database && !database->editTransaction(editingId, updated)) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Could not update transaction in database.");
-                } else if (tracker.editTransaction(editingId, updated)) {
-                    std::snprintf(statusText, sizeof(statusText),
-                                  "Transaction updated.");
+                if (tracker.editTransaction(editingId, updated)) {
+                    std::snprintf(statusText, sizeof(statusText), "Transaction updated in database.");
+
+                    ImGui::CloseCurrentPopup();
+                } else {
+                    std::snprintf(statusText, sizeof(statusText), "Could not update transaction in database.");
                 }
-                ImGui::CloseCurrentPopup();
             }
         }
 

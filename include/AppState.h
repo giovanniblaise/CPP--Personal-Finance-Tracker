@@ -1,13 +1,12 @@
 #ifndef APP_STATE_H
 #define APP_STATE_H
 
-#include "Database.h"
 #include "Tracker.h"
+#include <string>
 
 namespace AppState {
-Tracker& GetTracker();
-Database* GetDatabase();
-void Initialize(Database& database);
+    Tracker& GetTracker();
+    void Initialize(const std::string& file);
 }
 
 #endif
