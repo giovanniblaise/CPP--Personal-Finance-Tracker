@@ -365,3 +365,136 @@ bool Database::deleteBill(int id) {
 
     return result == SQLITE_DONE && sqlite3_changes(db) > 0;
 }
+
+std::vector<Transaction> Database::loadTransactions() {
+    std::vector<Transaction> transactions;
+
+    const char* sql_statement = R"(
+        SELECT *
+        FROM transactions;
+    )";
+
+    sqlite3_stmt* stmt = nullptr;
+
+    int result = sqlite3_prepare_v2(db, sql_statement, -1, &stmt, nullptr);
+
+    if (result != SQLITE_OK) {
+        std::string message = sqlite3_errmsg(db);
+        throw std::runtime_error(message);
+    }
+
+    while ((result = sqlite3_step(stmt)) == SQLITE_ROW) {
+        int id = sqlite3_column_int(stmt, 0);
+
+        double amount = sqlite3_column_double(stmt, 1);
+
+        std::string description = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+
+        std::string category = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+
+        std::string date = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
+
+        std::string type = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
+
+        Transaction transaction(id, amount, description, date, type, category);
+        transactions.push_back(transaction);
+    }
+
+    if (result != SQLITE_DONE) {
+        std::string message = sqlite3_errmsg(db);
+        sqlite3_finalize(stmt);
+        throw std::runtime_error(message);
+    }
+
+    sqlite3_finalize(stmt);
+
+    return transactions;
+}
+
+std::vector<MonthlyBudget> Database::loadBudgets() {
+    std::vector<MonthlyBudget> budgets;
+
+    const char* sql_statement = R"(
+        SELECT *
+        FROM budgets;
+    )";
+
+    sqlite3_stmt* stmt = nullptr;
+
+    int result = sqlite3_prepare_v2(db, sql_statement, -1, &stmt, nullptr);
+
+    if (result != SQLITE_OK) {
+        std::string message = sqlite3_errmsg(db);
+        throw std::runtime_error(message);
+    }
+
+    while ((result = sqlite3_step(stmt)) == SQLITE_ROW) {
+        int id = sqlite3_column_int(stmt, 0);
+
+        double amount = sqlite3_column_double(stmt, 1);
+
+        std::string description = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+
+        std::string category = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+
+        std::string month = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
+
+        MonthlyBudget budget(id, amount, description, month, 0.0, category);
+        budgets.push_back(budget);
+    }
+
+    if (result != SQLITE_DONE) {
+        std::string message = sqlite3_errmsg(db);
+        sqlite3_finalize(stmt);
+        throw std::runtime_error(message);
+    }
+
+    sqlite3_finalize(stmt);
+
+    return budgets;
+}
+
+std::vector<MonthlyBill> Database::loadBills() {
+    std::vector<MonthlyBill> bills;
+
+    const char* sql_statement = R"(
+        SELECT *
+        FROM bills;
+    )";
+
+    sqlite3_stmt* stmt = nullptr;
+
+    int result = sqlite3_prepare_v2(db, sql_statement, -1, &stmt, nullptr);
+
+    if (result != SQLITE_OK) {
+        std::string message = sqlite3_errmsg(db);
+        throw std::runtime_error(message);
+    }
+
+    while ((result = sqlite3_step(stmt)) == SQLITE_ROW) {
+        int id = sqlite3_column_int(stmt, 0);
+
+        double amount = sqlite3_column_double(stmt, 1);
+
+        std::string description = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
+
+        std::string category = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+
+        int day_due = sqlite3_column_int(stmt, 4);
+
+        bool paid = sqlite3_column_int(stmt, 5) != 0;
+
+        MonthlyBill bill(id, amount, description, day_due, category, paid);
+        bills.push_back(bill);
+    }
+
+    if (result != SQLITE_DONE) {
+        std::string message = sqlite3_errmsg(db);
+        sqlite3_finalize(stmt);
+        throw std::runtime_error(message);
+    }
+
+    sqlite3_finalize(stmt);
+
+    return bills;
+}
